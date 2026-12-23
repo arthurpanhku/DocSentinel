@@ -1,19 +1,25 @@
 from __future__ import annotations
 
 import asyncio
+import sys
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 
 from app.agent.executors.api import ConfiguredAPIExecutor
 from app.agent.executors.base import parse_stage_artifact
+from app.agent.executors.local_cli import _run_process
 from app.core.config import settings
+from app.core.deps import get_current_user
 from app.models.ai_ssdlc import (
     AgentExecutionRequest,
     AgentExecutionResult,
     ExecutorDescriptor,
     StageArtifact,
     StageFinding,
+    WorkflowStageDefinition,
 )
 from app.services.ai_ssdlc_workflow import (
     AISSDLCWorkflowService,
@@ -126,6 +132,36 @@ def test_workspace_must_be_under_an_allowed_root(tmp_path, monkeypatch):
         resolve_workspace("../denied")
     with pytest.raises(ValueError, match="relative path"):
         resolve_workspace(str(denied))
+    (allowed / "link").symlink_to(denied, target_is_directory=True)
+    with pytest.raises(ValueError, match="not found"):
+        resolve_workspace("link")
+    (denied / "project").mkdir()
+    monkeypatch.setattr(settings, "AI_SSDLC_WORKSPACE_ROOTS", f"{allowed},{denied}")
+    assert resolve_workspace("project") == (denied / "project").resolve()
+
+
+def test_ai_stages_cannot_produce_machine_evidence():
+    profile = WorkflowProfileRegistry("workflow_profiles").get("assurance-loop")
+    stage = profile.stages[0].model_dump()
+    with pytest.raises(ValidationError, match="evidence_kind"):
+        WorkflowStageDefinition.model_validate(
+            {**stage, "evidence_kind": "test-report"}
+        )
+
+
+@pytest.mark.asyncio
+async def test_cli_reads_large_prompt_from_stdin_and_limits_output(tmp_path):
+    options = dict(cwd=str(tmp_path), timeout_seconds=5, max_output_bytes=1024)
+    code, output, _ = await _run_process(
+        [sys.executable, "-c", "import sys; print(len(sys.stdin.read()))"],
+        prompt="a" * 150000,
+        **options,
+    )
+    assert code == 0 and output.strip() == "150000"
+    with pytest.raises(ValueError, match="output exceeded"):
+        await _run_process(
+            [sys.executable, "-c", "print('x' * 200000)"], prompt="", **options
+        )
 
 
 def test_cli_wrapped_structured_output_is_validated():
@@ -161,6 +197,42 @@ def test_only_real_test_artifacts_become_test_report_evidence(tmp_path):
 
     assert [item.kind for item in evidence] == ["test-report"]
     assert evidence[0].validation.status == "valid"
+
+
+@pytest.mark.parametrize(
+    "suffix, payload",
+    [
+        ("xml", '<testsuite tests="2" failures="1"/>'),
+        ("xml", "<testsuites><testsuite><testcase><error/></testcase>"
+         "</testsuite></testsuites>"),
+        ("xml", "<testsuite>"),
+        ("xml", '<testsuite tests="0"/>'),
+        ("json", '{"summary": "looks good"}'),
+        ("json", '{"summary":{"passed":1,"failed":1}}'),
+        ("json", '{"numPassedTests":1,"numFailedTests":1}'),
+    ],
+)
+def test_failed_or_invalid_reports_do_not_pass(tmp_path, suffix, payload):
+    (tmp_path / f"test-results.{suffix}").write_text(payload)
+    assert collect_machine_evidence(tmp_path)[0].validation.status == "invalid"
+
+
+def test_approver_can_read_but_cannot_start_workflows(client):
+    user = SimpleNamespace(id=9, tenant_id="a", role="security_approver")
+    client.app.dependency_overrides[get_current_user] = lambda: user
+    try:
+        assert client.get("/api/v1/ai-ssdlc/runs").status_code == 200
+        assert client.post("/api/v1/ai-ssdlc/runs", json={}).status_code == 403
+    finally:
+        client.app.dependency_overrides.pop(get_current_user)
+
+
+@pytest.mark.asyncio
+async def test_disabled_workflows_do_not_resume(monkeypatch):
+    monkeypatch.setattr(settings, "AI_SSDLC_EXECUTION_ENABLED", False)
+    service = AISSDLCWorkflowService(store=MemoryWorkflowRunStore())
+    monkeypatch.setattr(service.store, "list", lambda: pytest.fail("read disabled"))
+    assert await service.resume_incomplete() == 0
 
 
 @pytest.mark.asyncio

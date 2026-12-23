@@ -61,14 +61,19 @@ read-only and deleted after the workflow.
 
 AI stage artifacts are always analysis documents. They never satisfy a required
 `test-report`, `sarif`, `sbom-*`, or `slsa-provenance` evidence kind by naming
-themselves as one. DocSentinel collects those kinds only from real repository
-artifacts and validates their basic machine format. Missing required machine
-evidence fails closed as `insufficient_evidence`.
+themselves as one. The repository collector recognizes SARIF, SBOM, JUnit XML,
+pytest-json-report and Jest/Vitest JSON. Failed, empty and malformed test
+reports block review. Missing required machine evidence produces
+`insufficient_evidence`. The collector does not authenticate a report's origin
+or bind it to a commit. Use a trusted CI workspace. Provenance verification
+is outside this collector.
 
 Claude Code runs in safe mode with only `Read`, `Glob`, and `Grep`. Codex runs
 ephemerally with a read-only sandbox and ignored user configuration. Both must
 return a `StageArtifact` matching the same JSON Schema. The API executor receives
-only bounded, redacted repository context.
+only bounded, redacted repository context. The API opt-in applies to the
+configured API adapter. Host CLIs may send prompts and file content to their
+own providers. Only enable them for repositories approved for that use.
 
 ## Executor routing
 
@@ -79,7 +84,7 @@ claude-code -> codex -> configured-api
 ```
 
 Selection is capability-aware. An unavailable executor, missing capability, or
-invalid result causes a recorded fallback. A failed executor is never converted
+invalid result causes fallback to the next eligible executor. A failed executor is never converted
 into an empty or passing assessment.
 
 ## API
@@ -123,4 +128,7 @@ recommended for repositories that are not trusted by the service operator.
 Remote API fallback remains unavailable until repository-context transfer is
 explicitly enabled. Workflow submissions use paths relative to one of the
 configured roots; absolute paths, home expansion, and parent traversal are
-rejected before filesystem access.
+rejected before filesystem access. A literal `.` selects the first available
+approved root. The roots are shared across the deployment. Isolate deployments
+when tenants must have different repository access. Approval requires a
+signed-in reviewer with a persistent user ID.

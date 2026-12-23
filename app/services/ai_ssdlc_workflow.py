@@ -13,6 +13,9 @@ from hashlib import sha256
 from pathlib import Path, PurePosixPath
 from uuid import UUID
 
+from defusedxml import ElementTree
+from defusedxml.common import DefusedXmlException
+
 from app.agent.executors.registry import ExecutorRegistry, get_executor_registry
 from app.core.config import settings
 from app.core.db import engine
@@ -100,6 +103,16 @@ class WorkflowRunStateError(ValueError):
     pass
 
 
+def _workspace_roots() -> list[Path]:
+    roots = [
+        Path(item).expanduser().resolve()
+        for item in settings.ai_ssdlc_workspace_roots
+    ]
+    if any(root == Path(root.anchor) for root in roots):
+        raise ValueError("Filesystem roots cannot be AI SSDLC workspace roots")
+    return roots
+
+
 def resolve_workspace(value: str) -> Path:
     workspace = value.strip()
     if not workspace:
@@ -108,7 +121,13 @@ def resolve_workspace(value: str) -> Path:
         raise ValueError("Workspace path is too long")
     if "\x00" in workspace:
         raise ValueError("Workspace contains invalid characters")
-    if workspace.startswith("~"):
+    roots = _workspace_roots()
+    if workspace == ".":
+        for root in roots:
+            if root.is_dir():
+                return root
+        raise ValueError("No workspace root is available")
+    if workspace.startswith("~") or "\\" in workspace:
         raise ValueError(
             "Workspace must be a relative path within AI_SSDLC_WORKSPACE_ROOTS"
         )
@@ -125,24 +144,16 @@ def resolve_workspace(value: str) -> Path:
 
     requested = Path(*normalized.parts)
 
-    roots = [
-        Path(item).expanduser().resolve()
-        for item in settings.ai_ssdlc_workspace_roots
-    ]
-    if any(root == Path(root.anchor) for root in roots):
-        raise ValueError("Filesystem roots cannot be AI SSDLC workspace roots")
-
     for root in roots:
         candidate = (root / requested).resolve()
         try:
             candidate.relative_to(root)
         except ValueError:
             continue
-        if not candidate.is_dir():
-            raise ValueError(f"Workspace is not a directory: {value}")
-        return candidate
+        if candidate == root / requested and candidate.is_dir():
+            return candidate
 
-    raise ValueError("Workspace is outside AI_SSDLC_WORKSPACE_ROOTS")
+    raise ValueError("Workspace directory not found under AI_SSDLC_WORKSPACE_ROOTS")
 
 
 def collect_repository_context(workspace: Path, max_bytes: int) -> str:
@@ -313,9 +324,29 @@ def _validate_machine_evidence(
     if len(payload) > 20_000_000:
         return False, ("Evidence file exceeds the 20 MB validation limit",)
     if path.suffix.lower() == ".xml":
-        prefix = payload[:4096].lower()
-        valid = b"<testsuite" in prefix or b"<testsuites" in prefix
-        return valid, () if valid else ("XML is not a JUnit test report",)
+        try:
+            root = ElementTree.fromstring(payload, forbid_dtd=True)
+            if root.tag not in {"testsuite", "testsuites"}:
+                return False, ("Expected a JUnit test report",)
+            if any(node.tag in {"failure", "error"} for node in root.iter()):
+                return False, ("JUnit contains failed tests",)
+            executed = 0
+            for suite in root.iter():
+                if suite.tag not in {"testsuite", "testsuites"}:
+                    continue
+                if any(int(suite.get(k, 0)) != 0 for k in ("failures", "errors")):
+                    return False, ("JUnit reports failures or errors",)
+                if suite.tag == "testsuite":
+                    cases = suite.findall("testcase")
+                    if cases:
+                        executed += sum(c.find("skipped") is None for c in cases)
+                    else:
+                        executed += int(suite.get("tests", 0)) - int(
+                            suite.get("skipped", 0)
+                        )
+        except (DefusedXmlException, ElementTree.ParseError, ValueError, LookupError):
+            return False, ("Invalid JUnit XML",)
+        return (True, ()) if executed > 0 else (False, ("No executed tests",))
     try:
         value = json.loads(payload)
     except (UnicodeDecodeError, json.JSONDecodeError):
@@ -330,8 +361,22 @@ def _validate_machine_evidence(
     if kind.startswith("sbom-"):
         valid = bool(value.get("bomFormat") or value.get("spdxVersion"))
         return valid, () if valid else ("SBOM format marker is missing",)
-    valid = any(key in value for key in ("tests", "testResults", "summary"))
-    return valid, () if valid else ("Test result fields are missing",)
+    # pytest-json-report and Jest/Vitest JSON use different counters.
+    summary = value.get("summary")
+    if isinstance(summary, dict):
+        passed = summary.get("passed")
+        failed = [summary.get(k, 0) for k in ("failed", "error", "errors")]
+    else:
+        passed = value.get("numPassedTests")
+        failed = [value.get("numFailedTests"), value.get("numFailedTestSuites", 0)]
+    valid = (
+        type(passed) is int
+        and passed > 0
+        and all(type(count) is int and count == 0 for count in failed)
+        and value.get("success", True) is True
+        and value.get("exitcode", 0) == 0
+    )
+    return valid, () if valid else ("Missing or unsuccessful test results",)
 
 
 class AISSDLCWorkflowService:
@@ -390,6 +435,12 @@ class AISSDLCWorkflowService:
         self._save(run)
         workspace = Path(run.workspace)
         try:
+            if not settings.AI_SSDLC_EXECUTION_ENABLED:
+                raise WorkflowRunStateError("AI SSDLC execution is disabled")
+            if workspace.resolve(strict=True) != workspace or not any(
+                workspace.is_relative_to(root) for root in _workspace_roots()
+            ):
+                raise WorkflowRunStateError("Workspace is no longer approved")
             if not run.evidence:
                 run.evidence.extend(collect_machine_evidence(workspace))
                 self._save(run)
@@ -487,12 +538,20 @@ class AISSDLCWorkflowService:
         return self.store.list(tenant_id)
 
     async def resume_incomplete(self) -> int:
+        if not settings.AI_SSDLC_EXECUTION_ENABLED:
+            return 0
         resumed = 0
         for run in self.store.list():
+            if str(run.run_id) in self._active:
+                continue
             if run.status not in {"pending", "running"}:
                 continue
             try:
                 profile = self.profiles.get(run.profile_id)
+                if profile.version != run.profile_version or [
+                    stage.id for stage in profile.stages
+                ] != [stage.stage_id for stage in run.stages]:
+                    raise WorkflowRunStateError("Workflow profile changed")
             except (KeyError, ValueError):
                 run.status = "failed"
                 run.completed_at = datetime.now(UTC)
@@ -605,7 +664,7 @@ def _artifact_evidence(
         separators=(",", ":"),
     ).encode("utf-8")
     return EvidenceEnvelope(
-        kind=stage.evidence_kind,
+        kind="document",
         media_type="application/vnd.docsentinel.stage-artifact+json",
         schema_uri="urn:docsentinel:stage-artifact:1.0",
         source_uri=f"workflow://{run.run_id}/{stage.id}",

@@ -29,7 +29,7 @@ class WorkflowStageDefinition(_ImmutableModel):
     id: str = Field(pattern=r"^[a-z][a-z0-9-]*$")
     name: str
     objective: str
-    evidence_kind: Literal["document", "test-report", "slsa-provenance"]
+    evidence_kind: Literal["document"]
     required_capabilities: tuple[str, ...] = ()
     allowed_tools: tuple[str, ...] = ()
     success_criteria: tuple[str, ...] = Field(min_length=1)

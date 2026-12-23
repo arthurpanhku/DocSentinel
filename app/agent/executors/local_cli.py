@@ -47,6 +47,7 @@ def _safe_environment() -> dict[str, str]:
 async def _run_process(
     args: list[str],
     *,
+    prompt: str,
     cwd: str,
     timeout_seconds: int,
     max_output_bytes: int,
@@ -55,20 +56,46 @@ async def _run_process(
         *args,
         cwd=cwd,
         env=_safe_environment(),
+        stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
+
+    async def read_output(stream: asyncio.StreamReader) -> bytes:
+        data = bytearray()
+        while chunk := await stream.read(65536):
+            data.extend(chunk)
+            if len(data) > max_output_bytes:
+                raise ValueError("Executor output exceeded the configured byte limit")
+        return bytes(data)
+
+    async def write_prompt() -> None:
+        try:
+            process.stdin.write(prompt.encode())
+            await process.stdin.drain()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        finally:
+            process.stdin.close()
+
+    tasks = [
+        asyncio.create_task(read_output(process.stdout)),
+        asyncio.create_task(read_output(process.stderr)),
+        asyncio.create_task(write_prompt()),
+        asyncio.create_task(process.wait()),
+    ]
     try:
-        stdout, stderr = await asyncio.wait_for(
-            process.communicate(),
-            timeout=timeout_seconds,
-        )
-    except TimeoutError:
-        process.kill()
+        async with asyncio.timeout(timeout_seconds):
+            stdout, stderr, _, _ = await asyncio.gather(*tasks)
+    except (Exception, asyncio.CancelledError):
+        if process.returncode is None:
+            process.kill()
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        # Unblock paused pipes before waiting for the killed process to exit.
         await process.communicate()
         raise
-    if len(stdout) > max_output_bytes or len(stderr) > max_output_bytes:
-        raise ValueError("Executor output exceeded the configured byte limit")
     return (
         int(process.returncode or 0),
         stdout.decode("utf-8", errors="replace"),
@@ -93,7 +120,8 @@ def _version(binary: str) -> str | None:
         )
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return (completed.stdout or completed.stderr).strip().splitlines()[0][:200]
+    lines = (completed.stdout or completed.stderr).strip().splitlines()
+    return lines[0][:200] if lines else None
 
 
 class ClaudeCodeExecutor:
@@ -129,11 +157,11 @@ class ClaudeCodeExecutor:
             "--tools",
             "Read,Glob,Grep",
             "--no-session-persistence",
-            request.prompt,
         ]
         try:
             code, stdout, stderr = await _run_process(
                 args,
+                prompt=request.prompt,
                 cwd=request.workspace,
                 timeout_seconds=request.timeout_seconds,
                 max_output_bytes=request.max_output_bytes,
@@ -199,11 +227,12 @@ class CodexExecutor:
                 str(output_path),
                 "--cd",
                 request.workspace,
-                request.prompt,
+                "-",
             ]
             try:
                 code, _stdout, stderr = await _run_process(
                     args,
+                    prompt=request.prompt,
                     cwd=request.workspace,
                     timeout_seconds=request.timeout_seconds,
                     max_output_bytes=request.max_output_bytes,
@@ -222,6 +251,8 @@ class CodexExecutor:
                         started,
                         "codex did not write its structured result",
                     )
+                if output_path.stat().st_size > request.max_output_bytes:
+                    raise ValueError("Structured result exceeded the output limit")
                 artifact = parse_stage_artifact(
                     output_path.read_text(encoding="utf-8"),
                     stage_id=request.stage.id,

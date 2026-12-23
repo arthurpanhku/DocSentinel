@@ -4144,11 +4144,7 @@
             "type": "array"
           },
           "evidence_kind": {
-            "enum": [
-              "document",
-              "test-report",
-              "slsa-provenance"
-            ],
+            "const": "document",
             "title": "Evidence Kind",
             "type": "string"
           },

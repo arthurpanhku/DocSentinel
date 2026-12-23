@@ -22,6 +22,7 @@ router = APIRouter(prefix="/ai-ssdlc", tags=["ai-ssdlc"])
 RUN_ROLES = ("admin", "auditor", "user", "client", "security_reviewer")
 REVIEW_ROLES = ("admin", "security_reviewer", "security_approver")
 RUN_DEP = Depends(require_roles(*RUN_ROLES))
+READ_DEP = Depends(require_roles(*RUN_ROLES, "security_approver"))
 REVIEW_DEP = Depends(require_roles(*REVIEW_ROLES))
 
 
@@ -37,13 +38,13 @@ class WorkflowReviewRequest(BaseModel):
 
 
 @router.get("/profiles", response_model=list[WorkflowProfile])
-async def list_workflow_profiles(current_user: Any = RUN_DEP):
+async def list_workflow_profiles(current_user: Any = READ_DEP):
     del current_user
     return get_workflow_profile_registry().list()
 
 
 @router.get("/executors", response_model=list[ExecutorDescriptor])
-async def list_agent_executors(current_user: Any = RUN_DEP):
+async def list_agent_executors(current_user: Any = READ_DEP):
     del current_user
     return get_executor_registry().descriptors()
 
@@ -68,12 +69,12 @@ async def create_workflow_run(
 
 
 @router.get("/runs", response_model=list[WorkflowRun])
-async def list_workflow_runs(current_user: Any = RUN_DEP):
+async def list_workflow_runs(current_user: Any = READ_DEP):
     return ai_ssdlc_workflow_service.list(tenant_id=current_user.tenant_id)
 
 
 @router.get("/runs/{run_id}", response_model=WorkflowRun)
-async def get_workflow_run(run_id: str, current_user: Any = RUN_DEP):
+async def get_workflow_run(run_id: str, current_user: Any = READ_DEP):
     try:
         return ai_ssdlc_workflow_service.get(
             run_id,
@@ -89,6 +90,8 @@ async def review_workflow_run(
     body: WorkflowReviewRequest,
     current_user: Any = REVIEW_DEP,
 ):
+    if current_user.id is None:
+        raise HTTPException(403, "A signed-in reviewer is required")
     try:
         return ai_ssdlc_workflow_service.review(
             run_id,

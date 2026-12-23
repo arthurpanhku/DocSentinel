@@ -2617,9 +2617,9 @@ export interface components {
             allowed_tools: string[];
             /**
              * Evidence Kind
-             * @enum {string}
+             * @constant
              */
-            evidence_kind: "document" | "test-report" | "slsa-provenance";
+            evidence_kind: "document";
             /** Id */
             id: string;
             /** Name */
