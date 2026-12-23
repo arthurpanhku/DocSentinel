@@ -1303,7 +1303,10 @@ export interface components {
         };
         /** Body_upload_document_api_v1_kb_documents_post */
         Body_upload_document_api_v1_kb_documents_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_policy_document_api_v1_knowledge_upload_post */
@@ -1313,7 +1316,10 @@ export interface components {
              * @default policy
              */
             doc_type: string;
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
             /**
              * Kb Type
