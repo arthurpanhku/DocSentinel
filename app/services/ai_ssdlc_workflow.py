@@ -10,7 +10,7 @@ import tempfile
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from hashlib import sha256
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from uuid import UUID
 
 from app.agent.executors.registry import ExecutorRegistry, get_executor_registry
@@ -108,16 +108,22 @@ def resolve_workspace(value: str) -> Path:
         raise ValueError("Workspace path is too long")
     if "\x00" in workspace:
         raise ValueError("Workspace contains invalid characters")
+    if workspace.startswith("~"):
+        raise ValueError(
+            "Workspace must be a relative path within AI_SSDLC_WORKSPACE_ROOTS"
+        )
 
-    requested = Path(workspace)
+    normalized = PurePosixPath(workspace)
     if (
-        requested.is_absolute()
-        or workspace.startswith("~")
-        or ".." in requested.parts
+        normalized.is_absolute()
+        or normalized in {PurePosixPath("."), PurePosixPath("..")}
+        or ".." in normalized.parts
     ):
         raise ValueError(
             "Workspace must be a relative path within AI_SSDLC_WORKSPACE_ROOTS"
         )
+
+    requested = Path(*normalized.parts)
 
     roots = [
         Path(item).expanduser().resolve()
@@ -128,10 +134,13 @@ def resolve_workspace(value: str) -> Path:
 
     for root in roots:
         candidate = (root / requested).resolve()
-        if candidate == root or candidate.is_relative_to(root):
-            if not candidate.is_dir():
-                raise ValueError(f"Workspace is not a directory: {value}")
-            return candidate
+        try:
+            candidate.relative_to(root)
+        except ValueError:
+            continue
+        if not candidate.is_dir():
+            raise ValueError(f"Workspace is not a directory: {value}")
+        return candidate
 
     raise ValueError("Workspace is outside AI_SSDLC_WORKSPACE_ROOTS")
 
