@@ -101,18 +101,33 @@ class WorkflowRunStateError(ValueError):
 
 
 def resolve_workspace(value: str) -> Path:
-    candidate = Path(value).expanduser().resolve()
-    if not candidate.is_dir():
-        raise ValueError(f"Workspace is not a directory: {value}")
+    workspace = value.strip()
+    if not workspace:
+        raise ValueError("Workspace is required")
+    if len(workspace) > 1024:
+        raise ValueError("Workspace path is too long")
+    if "\x00" in workspace:
+        raise ValueError("Workspace contains invalid characters")
+
+    requested = Path(workspace)
+    if requested.is_absolute() or workspace.startswith("~") or ".." in requested.parts:
+        raise ValueError("Workspace must be a relative path within AI_SSDLC_WORKSPACE_ROOTS")
+
     roots = [
         Path(item).expanduser().resolve()
         for item in settings.ai_ssdlc_workspace_roots
     ]
     if any(root == Path(root.anchor) for root in roots):
         raise ValueError("Filesystem roots cannot be AI SSDLC workspace roots")
-    if not any(candidate == root or candidate.is_relative_to(root) for root in roots):
-        raise ValueError("Workspace is outside AI_SSDLC_WORKSPACE_ROOTS")
-    return candidate
+
+    for root in roots:
+        candidate = (root / requested).resolve()
+        if candidate == root or candidate.is_relative_to(root):
+            if not candidate.is_dir():
+                raise ValueError(f"Workspace is not a directory: {value}")
+            return candidate
+
+    raise ValueError("Workspace is outside AI_SSDLC_WORKSPACE_ROOTS")
 
 
 def collect_repository_context(workspace: Path, max_bytes: int) -> str:
