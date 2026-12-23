@@ -121,8 +121,10 @@ def test_workspace_must_be_under_an_allowed_root(tmp_path, monkeypatch):
     denied.mkdir()
     monkeypatch.setattr(settings, "AI_SSDLC_WORKSPACE_ROOTS", str(allowed))
 
-    assert resolve_workspace(str(allowed)) == allowed.resolve()
-    with pytest.raises(ValueError, match="outside"):
+    assert resolve_workspace(".") == allowed.resolve()
+    with pytest.raises(ValueError, match="relative path"):
+        resolve_workspace("../denied")
+    with pytest.raises(ValueError, match="relative path"):
         resolve_workspace(str(denied))
 
 
@@ -180,7 +182,7 @@ async def test_design_verification_release_loop_requires_human_approval(
 
     created = await service.create_run(
         profile_id="assurance-loop",
-        workspace=str(tmp_path),
+        workspace=".",
         tenant_id="tenant-a",
         created_by_id=7,
         preferred_executors=("fixture",),
@@ -225,7 +227,7 @@ async def test_workflow_fails_closed_without_real_test_evidence(tmp_path, monkey
     )
     created = await service.create_run(
         profile_id="assurance-loop",
-        workspace=str(tmp_path),
+        workspace=".",
         tenant_id="tenant-a",
         created_by_id=7,
         preferred_executors=("fixture",),
@@ -257,7 +259,7 @@ async def test_running_workflow_can_be_cancelled(tmp_path, monkeypatch):
     )
     run = await service.create_run(
         profile_id="assurance-loop",
-        workspace=str(tmp_path),
+        workspace=".",
         tenant_id="tenant-a",
         created_by_id=7,
         preferred_executors=("fixture",),

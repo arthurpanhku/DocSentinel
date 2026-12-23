@@ -209,7 +209,7 @@ export default function AISSDLC() {
                 ))}
               </Select>
             </Field>
-            <Field label="Approved workspace path">
+            <Field label="Workspace path relative to an approved root">
               <Input value={workspace} onChange={(event) => setWorkspace(event.target.value)} />
             </Field>
             <Button className="w-full" disabled={start.isPending || !workspace.trim()} type="submit">

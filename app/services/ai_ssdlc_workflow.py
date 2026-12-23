@@ -110,8 +110,14 @@ def resolve_workspace(value: str) -> Path:
         raise ValueError("Workspace contains invalid characters")
 
     requested = Path(workspace)
-    if requested.is_absolute() or workspace.startswith("~") or ".." in requested.parts:
-        raise ValueError("Workspace must be a relative path within AI_SSDLC_WORKSPACE_ROOTS")
+    if (
+        requested.is_absolute()
+        or workspace.startswith("~")
+        or ".." in requested.parts
+    ):
+        raise ValueError(
+            "Workspace must be a relative path within AI_SSDLC_WORKSPACE_ROOTS"
+        )
 
     roots = [
         Path(item).expanduser().resolve()

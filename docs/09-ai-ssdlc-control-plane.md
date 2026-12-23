@@ -121,4 +121,6 @@ Production deployments should set explicit absolute workspace roots and run the
 service under a dedicated OS identity. A container or stronger sandbox remains
 recommended for repositories that are not trusted by the service operator.
 Remote API fallback remains unavailable until repository-context transfer is
-explicitly enabled.
+explicitly enabled. Workflow submissions use paths relative to one of the
+configured roots; absolute paths, home expansion, and parent traversal are
+rejected before filesystem access.
