@@ -15,7 +15,7 @@ from starlette.responses import Response
 
 from app.agent_gateway.a2a import a2a_routes
 from app.agent_gateway.security import AgentGatewayAuthMiddleware
-from app.api import assessments, governance, health, integrations, kb, skills
+from app.api import ai_ssdlc, assessments, governance, health, integrations, kb, skills
 from app.core.config import settings
 from app.core.ratelimit import RateLimitMiddleware, build_rate_limiter
 from app.kb.service import get_kb_service
@@ -37,12 +37,14 @@ async def lifespan(app: FastAPI):
     sync_task = None
     async with AsyncExitStack() as stack:
         from app.core.db import check_migrations_current
+        from app.services.ai_ssdlc_workflow import ai_ssdlc_workflow_service
         from app.services.assessment_service import assessment_service
         from app.services.llm_config_store import load_and_apply
 
         load_and_apply()
         check_migrations_current()
         await assessment_service.resume_incomplete()
+        await ai_ssdlc_workflow_service.resume_incomplete()
         if settings.AGENT_GATEWAY_ENABLED:
             await stack.enter_async_context(mcp.session_manager.run())
         if settings.KB_AUTO_SYNC_INTERVAL_SECONDS > 0:
@@ -64,7 +66,7 @@ async def _kb_auto_sync_loop():
 app = FastAPI(
     title="DocSentinel API",
     version="4.2.0",
-    description="Automated Security Assessment with LLMs & RAG",
+    description="Evidence-driven AI SSDLC control plane and security assessment API",
     lifespan=lifespan,
     docs_url="/api-docs",
     redoc_url="/redoc",
@@ -98,6 +100,7 @@ _configure_optional_infrastructure(app)
 
 app.include_router(health.router)
 app.include_router(assessments.router, prefix=settings.API_PREFIX)
+app.include_router(ai_ssdlc.router, prefix=settings.API_PREFIX)
 app.include_router(kb.router, prefix=settings.API_PREFIX)
 app.include_router(integrations.router, prefix=settings.API_PREFIX)
 app.include_router(
@@ -126,6 +129,7 @@ async def root():
         "service": "DocSentinel",
         "console": "/console",
         "api_docs": "/api-docs",
+        "ai_ssdlc": f"{settings.API_PREFIX}/ai-ssdlc/profiles",
         "mcp": "/mcp/",
         "a2a_agent_card": "/.well-known/agent-card.json",
         "demo": "/docs/demo.html",

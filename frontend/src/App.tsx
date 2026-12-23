@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import Layout from "./components/Layout";
+import AISSDLC from "./pages/AISSDLC";
 import AgentIntegrations from "./pages/AgentIntegrations";
 import Assessments from "./pages/Assessments";
 import Dashboard from "./pages/Dashboard";
@@ -16,6 +17,7 @@ export default function App() {
       <Route path="login" element={<Login />} />
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
+        <Route path="ai-ssdlc" element={<AISSDLC />} />
         <Route path="assessments" element={<Assessments />} />
         <Route path="governance" element={<Governance />} />
         <Route path="kb" element={<KnowledgeBase />} />

@@ -1,0 +1,100 @@
+schema_version: "1.0"
+id: assurance-loop
+version: "1.0.0"
+name: Evidence-driven secure delivery loop
+description: >-
+  A configurable Design Risk -> Verification -> Release Decision loop. The
+  stages are workflow gates, not a claim that every organization uses the same
+  SDLC phases.
+stages:
+  - id: design-risk
+    name: Design risk and security requirements
+    objective: >-
+      Establish the application risk context, identify trust boundaries and
+      abuse cases, produce a threat model, and derive testable security
+      requirements.
+    evidence_kind: document
+    required_capabilities:
+      - security_reasoning
+      - structured_output
+    allowed_tools:
+      - repository.read
+      - repository.search
+      - policy.read
+    success_criteria:
+      - Threats identify affected assets or trust boundaries.
+      - Security requirements are testable and mapped to evidence.
+      - Unsupported conclusions are marked unknown rather than invented.
+    standards:
+      - framework: NIST SSDF
+        version: "1.1"
+        controls: [PO.1, PW.1, PW.2]
+        url: https://csrc.nist.gov/pubs/sp/800/218/final
+      - framework: OWASP SAMM
+        version: "2.0"
+        controls: [Design.ThreatAssessment, Design.SecurityRequirements, Design.SecureArchitecture]
+        url: https://owaspsamm.org/model/
+      - framework: ISO/IEC 27034
+        version: "27034-1:2011; 27034-3:2018"
+        controls: [ApplicationSecurityManagementProcess, ApplicationNormativeFramework]
+        url: https://www.iso.org/standard/44378.html
+  - id: verification
+    name: Evidence-based verification
+    objective: >-
+      Verify design requirements and security controls against repository,
+      test, scan, dependency, and build evidence. Distinguish missing evidence
+      from a passing control.
+    evidence_kind: document
+    required_capabilities:
+      - security_reasoning
+      - structured_output
+    allowed_tools:
+      - repository.read
+      - repository.search
+      - tests.read
+      - scanner-results.read
+    success_criteria:
+      - Each conclusion cites concrete repository or test evidence.
+      - Missing tests and missing evidence are reported explicitly.
+      - Critical and high findings remain open until independently resolved.
+    standards:
+      - framework: NIST SSDF
+        version: "1.1"
+        controls: [PW.7, PW.8, RV.1]
+        url: https://csrc.nist.gov/pubs/sp/800/218/final
+      - framework: OWASP SAMM
+        version: "2.0"
+        controls: [Verification.ArchitectureAssessment, Verification.RequirementsDrivenTesting, Verification.SecurityTesting]
+        url: https://owaspsamm.org/model/
+  - id: release-decision
+    name: Release evidence review
+    objective: >-
+      Review the accumulated assurance evidence, unresolved risks, build
+      provenance, and policy requirements. Recommend pass, conditional, block,
+      or unknown; never deploy or approve the release autonomously.
+    evidence_kind: document
+    required_capabilities:
+      - security_reasoning
+      - structured_output
+    allowed_tools:
+      - repository.read
+      - evidence.read
+      - provenance.read
+    success_criteria:
+      - The recommendation accounts for every open blocking finding.
+      - Provenance absence is reported as missing evidence.
+      - Final authorization remains with the deterministic gate and human approver.
+    standards:
+      - framework: NIST SSDF
+        version: "1.1"
+        controls: [PS.2, PS.3, PW.4]
+        url: https://csrc.nist.gov/pubs/sp/800/218/final
+      - framework: SLSA
+        version: "1.2"
+        controls: [BuildProvenance, ProvenanceVerification]
+        url: https://slsa.dev/spec/v1.2/provenance
+gate_policy:
+  version: assurance-loop/1.0.0
+  required_evidence_kinds: [document, test-report]
+  blocking_severities: [critical, high]
+  require_human_approval: true

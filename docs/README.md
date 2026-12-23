@@ -24,6 +24,7 @@ This directory holds **executable design and specification** artifacts that acco
 | **05** | [Deployment Runbook](./05-deployment-runbook.md)                                     | Deployment, config reference, ops.                                               | Pre-Release          |
 | **06** | [Agent Integration (MCP + A2A)](./06-agent-integration.md)                           | Local/remote MCP and A2A agent integration.                                     | Integration Phase    |
 | **08** | [Enterprise Trust Foundation](./08-enterprise-trust-foundation.md)                   | Tenant isolation, durable tasks, evidence gates, SLSA, and rollback.             | v5 Foundation        |
+| **09** | [AI SSDLC Control Plane](./09-ai-ssdlc-control-plane.md)                             | Configurable standards profiles, host/API executors, and assurance loop.          | v5 Control Plane     |
 | **RFC-001** | [Product Trust Contract](./rfcs/001-product-trust-contract.md)                  | Evidence, human-review, data-boundary, and release guarantees for v5.            | v5 Foundation        |
 | **ADR-001** | [Modular Monolith](./adr/001-modular-monolith.md)                               | Target backend module and persistence architecture.                              | v5 Foundation        |
 | **ADR-002** | [Evidence Model](./adr/002-evidence-model.md)                                   | Control-level conclusions, evidence locators, and review decisions.              | v5 Foundation        |
@@ -40,7 +41,7 @@ Aligned with PRD and current implementation:
 -   **Web/API**: FastAPI + MCP (stdio/Streamable HTTP) + A2A 1.0
 -   **Agent Orchestration**: LangGraph (stateful graph-based workflows with SSDLC routing)
 -   **LLM Framework**: LangChain (unified LLM abstraction, prompts, tools, RAG)
--   **SSDLC Phases**: 6-stage pipeline (Requirements → Design → Development → Testing → Deployment → Operations)
+-   **SSDLC Workflow**: Configurable, standards-mapped gates; built-in Design Risk → Verification → Release Decision loop
 -   **Vector DB**: Chroma + LightRAG (hybrid vector/graph retrieval)
 -   **Parsing**: Docling (primary) + PyMuPDF, python-docx, openpyxl (legacy fallback)
 -   **LLM Providers**: OpenAI / Ollama (via LangChain)
@@ -70,6 +71,7 @@ docs/
 ├── 05-deployment-runbook.md
 ├── 06-agent-integration.md
 ├── 08-enterprise-trust-foundation.md
+├── 09-ai-ssdlc-control-plane.md
 └── schemas/
     ├── assessment-report.json
     ├── evidence-envelope.json

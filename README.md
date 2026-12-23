@@ -37,25 +37,31 @@
 
 ## What is DocSentinel?
 
-**DocSentinel** is an AI-powered **SSDLC (Secure Software Development Lifecycle) platform** for security teams. It automates security activities across all six phases of the software development lifecycle using intelligent AI agents orchestrated by **LangGraph** and powered by **LangChain**. It automates the review of security-related **documents, forms, and reports** — from requirements and design through development, testing, deployment, and operations — comparing inputs against your policy and knowledge base to produce **structured assessment reports** with risks, compliance gaps, and remediation suggestions.
+**DocSentinel** is an evidence-driven **AI SSDLC control plane** for security
+teams. It orchestrates host-installed Claude Code, Codex, and configured model
+APIs through bounded, standards-mapped assurance workflows. Agent output is
+treated as a proposal: DocSentinel validates machine evidence, applies
+deterministic policy, persists the audit trail, and keeps release authority with
+an authorized human.
 
-Instead of only reviewing documents at the pre-release stage, DocSentinel embeds security from day one:
+The built-in assurance loop is configurable rather than tied to a universal
+number of SDLC phases:
 
-| SSDLC Phase | What DocSentinel Does |
+| Assurance Gate | What DocSentinel Does |
 | :--- | :--- |
-| **Requirements** | Extract security requirements, identify compliance obligations (GDPR, PCI DSS, SOC2) |
-| **Design** | Automated threat modeling (STRIDE/DREAD), security architecture review, SDR reports |
-| **Development** | Secure coding assessment, SAST findings triage, coding guidance |
-| **Testing** | SAST/DAST report analysis, penetration test review, vulnerability prioritization |
-| **Deployment** | Configuration security review, hardening assessment, release sign-off |
-| **Operations** | Vulnerability monitoring, incident response assistance, log audit |
+| **Design Risk** | Establish application risk, trust boundaries, threat models, and testable security requirements |
+| **Verification** | Compare requirements with real repository, test, scan, SBOM, and build evidence |
+| **Release Decision** | Apply deterministic evidence policy and route conditional outcomes to human approval |
+| **Custom Profiles** | Add or reorder gates and map them to NIST SSDF, OWASP SAMM, ISO/IEC 27034, SLSA, or organization policy |
 
 Built as a **React console + FastAPI service + MCP/A2A agent gateway**,
 DocSentinel integrates into local security review workflows, CI/CD pipelines,
 AI agents, and multi-agent platforms without giving external agents approval
 authority.
 
-- **LangGraph orchestration**: Stateful, graph-based agent workflows with conditional branching per SSDLC stage.
+- **Provider-neutral execution**: Claude Code, Codex CLI, or configured model APIs behind one structured contract.
+- **Configurable workflows**: Standards-mapped gates loaded from versioned YAML profiles.
+- **Evidence-first release policy**: AI summaries cannot impersonate SARIF, test reports, SBOMs, or provenance.
 - **Multi-format input**: PDF, Word, Excel, PPT, text — parsed into a unified format for the LLM.
 - **Knowledge base (RAG)**: Upload policy and compliance documents; the agent uses them as reference when assessing.
 - **Multiple LLMs**: Use OpenAI, Claude, Qwen, or **Ollama** (local) via a single interface.
@@ -89,14 +95,14 @@ The local React console brings the main workflow into one operational surface:
 
 | Pain Point | DocSentinel Solution |
 | :--- | :--- |
-| **Fragmented SSDLC coverage**<br>Most tools only address testing/deployment. | **Full lifecycle agents** cover all 6 SSDLC phases with dedicated AI personas. |
+| **Fragmented SSDLC coverage**<br>Most tools only address one checkpoint. | Versioned workflow profiles connect design risk, verification evidence, and release decisions. |
 | **Fragmented criteria**<br>Policies, standards, and precedents are scattered. | Single **knowledge base** ensures consistent findings and traceability. |
 | **No automated threat modeling**<br>Threat models are created ad-hoc. | **Design Agent** generates STRIDE/DREAD threat models from architecture docs. |
 | **Heavy questionnaire workflow**<br>Endless review cycles. | **Automated first-pass** and gap analysis reduces manual back-and-forth rounds. |
 | **SAST/DAST report overload**<br>Too many findings, too little context. | **Testing Agent** triages, prioritizes, and maps findings to threat models. |
 | **Pre-release review pressure**<br>Everything lands on security at the end. | **Shift-left** approach catches issues early in requirements and design. **Structured reports** help reviewers focus on decision-making. |
-| **Scale vs. consistency**<br>Manual reviews vary by reviewer. | **LangGraph workflows** and **unified pipeline** ensure consistent, auditable assessment across projects. |
-| **SSDLC coverage gaps**<br>Security involvement is uneven across lifecycle stages; early stages get less scrutiny. | **Stage-aware assessment** covers all 6 SSDLC stages with dedicated skills and checklists. |
+| **Scale vs. consistency**<br>Manual reviews vary by reviewer. | Structured artifacts and deterministic gates make decisions reproducible and auditable. |
+| **Agent trust gaps**<br>Powerful coding agents can overreach or overclaim. | Read-only snapshots, capability routing, schema validation, evidence separation, and human approval constrain every worker. |
 
 *See the full problem statement and SSDLC phase details in [SPEC.md](./SPEC.md).*
 
@@ -107,8 +113,10 @@ The local React console brings the main workflow into one operational surface:
 DocSentinel is a **React Console + FastAPI** application with three governed
 entry paths: REST APIs for the console and CI, MCP tools for coding agents, and
 A2A JSON-RPC for remote agent delegation. These entry paths converge on the
-same `AssessmentService`, LangGraph assessment pipeline, knowledge base, and
-human-review lifecycle. Governance workflows from PallasGuard are now a
+same governed services. Document assessments continue through
+`AssessmentService`; repository assurance workflows use the persistent
+`AISSDLCWorkflowService` and executor gateway. Both feed evidence and
+human-review lifecycles. Governance workflows from PallasGuard are a
 first-class domain beside assessment, backed by SQLModel records, policy packs,
 control evidence, audit trails, and Pallas Lens readiness scoring.
 
@@ -674,6 +682,34 @@ curl -X POST "http://localhost:8000/api/v1/kb/query" \
 ```
 
 ---
+
+## AI SSDLC Control Plane
+
+DocSentinel can orchestrate host-installed **Claude Code**, **Codex CLI**, and
+the configured model API as interchangeable, capability-aware workers. The
+built-in `assurance-loop` is a standards-mapped workflow rather than a fixed
+six-phase pipeline:
+
+```text
+Design Risk → Verification → Release Decision → Human Approval
+```
+
+Workers analyze a secret-filtered, read-only repository snapshot and must return
+the same structured artifact contract. DocSentinel persists the evidence,
+applies a deterministic release policy, and keeps final authorization with a
+human approver.
+
+```bash
+curl http://localhost:8000/api/v1/ai-ssdlc/executors
+curl http://localhost:8000/api/v1/ai-ssdlc/profiles
+
+curl -X POST http://localhost:8000/api/v1/ai-ssdlc/runs \
+  -H 'Content-Type: application/json' \
+  -d '{"profile_id":"assurance-loop","workspace":"."}'
+```
+
+See [AI SSDLC Control Plane](docs/09-ai-ssdlc-control-plane.md) for the trust
+boundary, standards mappings, configuration, and API lifecycle.
 
 ## Hosted deployment
 

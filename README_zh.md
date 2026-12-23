@@ -33,18 +33,16 @@
 
 ## DocSentinel 是什么？
 
-**DocSentinel** 是面向安全团队的 **AI 驱动 SSDLC（安全软件开发生命周期）平台**。它使用由 **LangGraph** 编排、**LangChain** 驱动的智能 AI Agent，自动化覆盖软件开发生命周期全部六个阶段的安全活动。
+**DocSentinel** 是面向安全团队的、以证据为中心的 **AI SSDLC 控制平面**。它把宿主机 Claude Code、Codex 与已配置的模型 API 作为受约束的执行器，通过可配置、可映射国际标准的安全保障流程工作。Agent 输出只是建议；DocSentinel 负责验证机器证据、执行确定性策略、保存审计记录，并把发布授权留给具备权限的人。
 
 不再只是上线前审阅文档，DocSentinel 从第一天起就嵌入安全：
 
-| SSDLC 阶段 | DocSentinel 能力 |
+| 安全保障 Gate | DocSentinel 能力 |
 | :--- | :--- |
-| **需求阶段** | 提取安全需求，识别合规义务（GDPR、PCI DSS、SOC2） |
-| **设计阶段** | 自动化威胁建模（STRIDE/DREAD），安全架构评审，SDR 报告 |
-| **开发阶段** | 安全编码评估，SAST 结果分拣，安全编码指导 |
-| **测试阶段** | SAST/DAST 报告分析，渗透测试审阅，漏洞优先级排序 |
-| **部署阶段** | 配置安全审查，加固评估，发布签字 |
-| **运维阶段** | 漏洞监控，应急响应辅助，日志审计 |
+| **设计风险** | 建立风险上下文、信任边界、威胁模型与可测试的安全需求 |
+| **验证** | 将安全需求与真实代码、测试、扫描、SBOM 和构建证据对照 |
+| **发布决策** | 通过确定性证据策略计算 Gate 结果，并将条件通过交给人工审批 |
+| **自定义 Profile** | 自由增减和排序 Gate，并映射 NIST SSDF、OWASP SAMM、ISO/IEC 27034、SLSA 或组织策略 |
 
 以 **Headless API + MCP 服务** 形式构建，可集成到 CI/CD 管道、AI 智能体（Claude Desktop、Cursor、OpenClaw）及现有安全工作流中。
 
@@ -54,12 +52,13 @@
 
 | 痛点 | DocSentinel 方案 |
 | :--- | :--- |
-| **SSDLC 覆盖碎片化**<br>大多数工具只覆盖测试/部署阶段。 | **全生命周期 Agent** 覆盖 6 个 SSDLC 阶段，配备专属 AI 角色。 |
+| **SSDLC 覆盖碎片化**<br>大多数工具只覆盖单一检查点。 | 版本化工作流连接设计风险、验证证据和发布决策。 |
 | **无自动化威胁建模**<br>威胁模型临时创建，缺乏结构化。 | **设计阶段 Agent** 从架构文档自动生成 STRIDE/DREAD 威胁模型。 |
 | **问卷流程繁重**<br>多轮往返审阅。 | **自动化初评**与差距分析，减少人工审阅轮次。 |
 | **SAST/DAST 报告泛滥**<br>发现太多，上下文太少。 | **测试阶段 Agent** 分拣、排序并关联到威胁模型。 |
 | **上线前集中压力**<br>所有安全审查压到最后。 | **左移**策略在需求和设计阶段就发现问题。 |
-| **规模与一致性矛盾**<br>人工评估因审阅者不同而不一致。 | **LangGraph 工作流**确保跨项目一致、可审计的评估。 |
+| **规模与一致性矛盾**<br>人工评估因审阅者不同而不一致。 | 结构化产物与确定性 Gate 让决策可复现、可审计。 |
+| **Agent 信任边界不足**<br>编码 Agent 可能越权或过度断言。 | 只读脱敏快照、能力路由、Schema 验证、证据隔离和人工审批约束每个执行器。 |
 
 *完整 SSDLC 阶段说明见 [SPEC.md](./SPEC.md)。*
 
@@ -67,7 +66,7 @@
 
 ## 架构
 
-DocSentinel 基于 **LangGraph** 实现有状态的 Agent 编排，基于 **LangChain** 实现统一 LLM 访问。六个阶段专用 Agent 由图形化状态机协调，支持跨阶段上下文共享。
+DocSentinel 将 FastAPI 控制平面、持久化工作流、执行器网关、证据模型和人工 Gate 组合在一起。旧的文档评估 API 继续兼容；新的仓库保障流程由 Claude Code、Codex 或 API 执行器完成。
 
 ![DocSentinel 架构图](docsentinel_architecture.png)
 
@@ -78,14 +77,11 @@ flowchart TB
     subgraph Access["接入层"]
         API["REST API / MCP"]
     end
-    subgraph Orchestration["SSDLC 编排层 (LangGraph)"]
-        Router["阶段路由"]
-        A1["需求 Agent"]
-        A2["设计 Agent"]
-        A3["开发 Agent"]
-        A4["测试 Agent"]
-        A5["部署 Agent"]
-        A6["运维 Agent"]
+    subgraph Orchestration["AI SSDLC 控制平面"]
+        Profile["标准映射 Workflow Profile"]
+        Gateway["执行器网关"]
+        Evidence["证据与确定性 Gate"]
+        Approval["人工审批"]
     end
     subgraph Core["核心服务"]
         KB["知识库 (RAG)"]
@@ -97,26 +93,26 @@ flowchart TB
         Abst["LLM 抽象"]
     end
     subgraph Backends["LLM 后端"]
-        Cloud["OpenAI / Claude / Qwen"]
-        Local["Ollama / vLLM"]
+        Cloud["模型 API"]
+        Local["Claude Code / Codex / Ollama"]
     end
 
     User --> API
-    API --> Router
-    Router --> A1 & A2 & A3 & A4 & A5 & A6
-    A1 & A2 & A3 & A4 & A5 & A6 --> KB & Parser & Skill
-    A1 & A2 & A3 & A4 & A5 & A6 --> Abst
+    API --> Profile --> Gateway
+    Gateway --> KB & Parser & Skill
+    Gateway --> Abst
+    Gateway --> Evidence --> Approval
     Abst --> Cloud & Local
 ```
 
 **数据流（简要）：**
 
-1.  用户选择 SSDLC 阶段并上传文档。
-2.  **LangGraph 路由器**分发到对应的**阶段 Agent**。
-3.  **解析器**将文件（PDF、Word、Excel、SAST/DAST 报告等）转为文本/Markdown。
-4.  阶段 Agent 检索**知识库**（阶段专属集合）并应用**技能**。
-5.  **LLM**（通过 LangChain）生成结构化发现，支持跨阶段追溯。
-6.  返回**评估报告**（风险、威胁、差距、整改建议）。
+1.  用户选择 Workflow Profile 与允许访问的工作区。
+2.  DocSentinel 创建脱敏、只读的临时仓库快照。
+3.  执行器网关按能力和优先级选择 Claude Code、Codex 或模型 API。
+4.  每个 Gate 只接受符合统一 JSON Schema 的结构化产物。
+5.  DocSentinel 独立收集并验证测试报告、SARIF、SBOM 等真实机器证据。
+6.  确定性策略生成发布 Gate 结果，并在需要时等待人工审批。
 
 *详细架构见 [ARCHITECTURE.md](./ARCHITECTURE.md) 与 [docs/01-architecture-and-tech-stack.md](./docs/01-architecture-and-tech-stack.md)。*
 
@@ -124,15 +120,15 @@ flowchart TB
 
 ## 核心能力
 
-### SSDLC 全生命周期覆盖
-六个专用 AI Agent，各配备阶段专属技能、提示词和知识库集合。支持单阶段运行或端到端全 SSDLC 评估。
+### 可配置的 SSDLC 安全保障流程
+默认闭环包含设计风险、验证和发布决策三个 Gate；组织可通过 YAML Profile 增减阶段并映射自己的工程流程与标准。原有六阶段文档评估技能继续作为兼容能力存在，但不再定义系统架构边界。
 
-### 智能 Agent 编排 (LangGraph)
-- **有状态工作流**：LangGraph 状态机跨阶段维护上下文
-- **跨阶段追溯**：设计阶段的威胁关联到测试阶段的测试用例和运维阶段的监控规则
-- **条件路由**：Agent 根据项目风险等级、合规要求或用户选择激活
-- **人机协作**：阶段边界设置中断点，供人工审阅
-- **检查点**：长周期评估持久化状态，支持恢复
+### 受治理的 Agent 编排
+- **执行器无关**：Claude Code、Codex 和模型 API 使用同一任务与产物契约
+- **最小权限**：宿主机执行器只读取脱敏快照，不直接操作真实仓库
+- **跨 Gate 追溯**：设计风险、验证发现和发布证据保存在同一运行记录中
+- **失败关闭**：缺少真实机器证据时不会被 AI 摘要替代
+- **持久化与恢复**：长时间运行可取消，并在服务重启后从已完成 Gate 继续
 
 ### RAG 驱动的知识库
 上传组织内部安全策略、标准和历史审计报告。阶段专属集合确保每个 Agent 检索最相关的上下文：

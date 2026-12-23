@@ -21,7 +21,30 @@ def test_production_allows_strong_secret_and_gateway_token():
         SECRET_KEY="x" * 32,
         AGENT_GATEWAY_ENABLED=True,
         AGENT_GATEWAY_TOKEN="gateway-token",
+        AI_SSDLC_WORKSPACE_ROOTS="/srv/docsentinel/workspaces",
     )
 
     assert settings.ENV == "prod"
     assert settings.SECRET_KEY == "x" * 32
+
+
+@pytest.mark.parametrize("workspace_roots", ["", ".", "/", "~"])
+def test_production_rejects_broad_ai_ssdlc_workspace_roots(workspace_roots):
+    with pytest.raises(RuntimeError, match="AI_SSDLC_WORKSPACE_ROOTS"):
+        Settings(
+            ENV="production",
+            SECRET_KEY="x" * 32,
+            AGENT_GATEWAY_ENABLED=False,
+            AI_SSDLC_WORKSPACE_ROOTS=workspace_roots,
+        )
+
+
+def test_production_can_disable_ai_ssdlc_execution():
+    settings = Settings(
+        ENV="production",
+        SECRET_KEY="x" * 32,
+        AGENT_GATEWAY_ENABLED=False,
+        AI_SSDLC_EXECUTION_ENABLED=False,
+    )
+
+    assert settings.AI_SSDLC_EXECUTION_ENABLED is False
