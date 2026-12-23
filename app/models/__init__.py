@@ -6,6 +6,21 @@ from .agent_execution import (
     PlanStep,
     TaskInputReference,
 )
+from .ai_ssdlc import (
+    AgentExecutionRequest,
+    AgentExecutionResult,
+    ExecutorDescriptor,
+    StageArtifact,
+    StageFinding,
+    StandardReference,
+    WorkflowApproval,
+    WorkflowGatePolicy,
+    WorkflowProfile,
+    WorkflowRun,
+    WorkflowRunRecord,
+    WorkflowStageDefinition,
+    WorkflowStageRun,
+)
 from .assessment import (
     AssessmentReport,
     AssessmentTaskCreated,
@@ -58,6 +73,8 @@ from .user import User
 
 __all__ = [
     "AgentIntegrationStatus",
+    "AgentExecutionRequest",
+    "AgentExecutionResult",
     "AgentProtocolEndpoint",
     "AgentTaskContract",
     "AssessmentReport",
@@ -73,6 +90,7 @@ __all__ = [
     "DreadScore",
     "EvaluationArtifact",
     "EvaluationCheck",
+    "ExecutorDescriptor",
     "EvidenceEnvelope",
     "EvidenceLocator",
     "EvidenceProducer",
@@ -100,6 +118,9 @@ __all__ = [
     "RiskItem",
     "RiskWaiver",
     "SourceCitation",
+    "StageArtifact",
+    "StageFinding",
+    "StandardReference",
     "SubAgentRun",
     "Threat",
     "ThreatModel",
@@ -107,4 +128,11 @@ __all__ = [
     "TrackedRemediation",
     "User",
     "Vulnerability",
+    "WorkflowApproval",
+    "WorkflowGatePolicy",
+    "WorkflowProfile",
+    "WorkflowRun",
+    "WorkflowRunRecord",
+    "WorkflowStageDefinition",
+    "WorkflowStageRun",
 ]

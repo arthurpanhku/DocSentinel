@@ -30,6 +30,7 @@ RUN pip install --no-cache-dir \
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app/ ./app/
+COPY workflow_profiles/ ./workflow_profiles/
 COPY docs/ ./docs/
 COPY --from=frontend-builder /frontend/dist ./frontend/dist
 

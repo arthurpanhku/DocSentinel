@@ -110,3 +110,13 @@ export interface AgentIntegrationStatus
   mcp_tools: string[];
   a2a_skills: string[];
 }
+
+export type WorkflowProfile = Schemas["WorkflowProfile"];
+export type ExecutorDescriptor = Schemas["ExecutorDescriptor"];
+
+type ApiWorkflowRun = Schemas["WorkflowRun"];
+
+export interface WorkflowRun extends Omit<ApiWorkflowRun, "run_id" | "stages"> {
+  run_id: string;
+  stages: NonNullable<ApiWorkflowRun["stages"]>;
+}

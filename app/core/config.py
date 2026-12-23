@@ -92,6 +92,14 @@ class Settings(BaseSettings):
     ENABLE_CREATE_ALL: bool = True
     ASSESSMENT_PERSISTENCE_ENABLED: bool = True
     ASSESSMENT_TASK_TIMEOUT_SECONDS: int = 900
+    AI_SSDLC_EXECUTION_ENABLED: bool = True
+    AI_SSDLC_PROFILES_DIR: str = "./workflow_profiles"
+    AI_SSDLC_WORKSPACE_ROOTS: str = "."
+    AI_SSDLC_EXECUTOR_PREFERENCE: str = "claude-code,codex,configured-api"
+    AI_SSDLC_EXECUTOR_TIMEOUT_SECONDS: int = 900
+    AI_SSDLC_MAX_OUTPUT_BYTES: int = 2_000_000
+    AI_SSDLC_CONTEXT_MAX_BYTES: int = 120_000
+    AI_SSDLC_ALLOW_API_REPOSITORY_CONTEXT: bool = False
     INITIAL_ADMIN_EMAIL: str = "admin@example.com"
     INITIAL_ADMIN_PASSWORD: str = ""
     INITIAL_ADMIN_FULL_NAME: str = "System Admin"
@@ -156,6 +164,16 @@ class Settings(BaseSettings):
                 "AGENT_GATEWAY_TOKEN is required when AGENT_GATEWAY_ENABLED is "
                 "true in production."
             )
+        if self.AI_SSDLC_EXECUTION_ENABLED:
+            unsafe_roots = {"", ".", "/", "~"}
+            configured_roots = {
+                value.strip() for value in self.AI_SSDLC_WORKSPACE_ROOTS.split(",")
+            }
+            if configured_roots & unsafe_roots:
+                raise RuntimeError(
+                    "AI_SSDLC_WORKSPACE_ROOTS must use explicit, scoped paths in "
+                    "production."
+                )
 
     @property
     def upload_max_bytes(self) -> int:
@@ -190,6 +208,22 @@ class Settings(BaseSettings):
             for value in self.LLM_BASE_URL_ALLOWLIST.split(",")
             if value.strip()
         ]
+
+    @property
+    def ai_ssdlc_workspace_roots(self) -> list[str]:
+        return [
+            value.strip()
+            for value in self.AI_SSDLC_WORKSPACE_ROOTS.split(",")
+            if value.strip()
+        ]
+
+    @property
+    def ai_ssdlc_executor_preference(self) -> tuple[str, ...]:
+        return tuple(
+            value.strip()
+            for value in self.AI_SSDLC_EXECUTOR_PREFERENCE.split(",")
+            if value.strip()
+        )
 
 
 @lru_cache

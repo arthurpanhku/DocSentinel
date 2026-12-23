@@ -6,6 +6,7 @@ import {
   ListChecks,
   Network,
   Settings,
+  Workflow,
   type LucideIcon
 } from "lucide-react";
 
@@ -27,6 +28,14 @@ export const navigationGroups: NavigationGroup[] = [
   {
     label: "Workspace",
     items: [
+      {
+        to: "/ai-ssdlc",
+        label: "AI SSDLC",
+        shortLabel: "AI SSDLC",
+        description: "Standards-mapped assurance workflows and release gates",
+        keywords: ["claude", "codex", "workflow", "release", "verification", "standards"],
+        icon: Workflow
+      },
       {
         to: "/",
         label: "Overview",

@@ -3,11 +3,14 @@ import type {
   AgentIntegrationStatus,
   AssessmentPhase,
   AssessmentTask,
+  ExecutorDescriptor,
   KBChunk,
   LLMConfig,
   RemediationTracking,
   Skill,
-  TrackedRemediation
+  TrackedRemediation,
+  WorkflowProfile,
+  WorkflowRun
 } from "../types";
 
 const trimSlash = (value: string) => value.replace(/\/$/, "");
@@ -46,6 +49,52 @@ export async function getLLMConfig() {
 
 export async function getAgentIntegrationStatus() {
   return request<AgentIntegrationStatus>("/api/v1/integrations/agents/status");
+}
+
+export async function listWorkflowProfiles() {
+  return request<WorkflowProfile[]>("/api/v1/ai-ssdlc/profiles");
+}
+
+export async function listAgentExecutors() {
+  return request<ExecutorDescriptor[]>("/api/v1/ai-ssdlc/executors");
+}
+
+export async function listWorkflowRuns() {
+  return request<WorkflowRun[]>("/api/v1/ai-ssdlc/runs");
+}
+
+export async function createWorkflowRun(input: {
+  profileId: string;
+  workspace: string;
+  preferredExecutors?: string[];
+}) {
+  return request<WorkflowRun>("/api/v1/ai-ssdlc/runs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      profile_id: input.profileId,
+      workspace: input.workspace,
+      preferred_executors: input.preferredExecutors ?? []
+    })
+  });
+}
+
+export async function reviewWorkflowRun(
+  runId: string,
+  action: "approve" | "reject",
+  comment?: string
+) {
+  return request<WorkflowRun>(`/api/v1/ai-ssdlc/runs/${runId}/review`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, comment })
+  });
+}
+
+export async function cancelWorkflowRun(runId: string) {
+  return request<WorkflowRun>(`/api/v1/ai-ssdlc/runs/${runId}/cancel`, {
+    method: "POST"
+  });
 }
 
 export async function updateLLMConfig(input: {

@@ -73,6 +73,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai-ssdlc/executors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Agent Executors */
+        get: operations["list_agent_executors_api_v1_ai_ssdlc_executors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-ssdlc/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Workflow Profiles */
+        get: operations["list_workflow_profiles_api_v1_ai_ssdlc_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-ssdlc/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Workflow Runs */
+        get: operations["list_workflow_runs_api_v1_ai_ssdlc_runs_get"];
+        put?: never;
+        /** Create Workflow Run */
+        post: operations["create_workflow_run_api_v1_ai_ssdlc_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-ssdlc/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Workflow Run */
+        get: operations["get_workflow_run_api_v1_ai_ssdlc_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-ssdlc/runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Workflow Run */
+        post: operations["cancel_workflow_run_api_v1_ai_ssdlc_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-ssdlc/runs/{run_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Workflow Run */
+        post: operations["review_workflow_run_api_v1_ai_ssdlc_runs__run_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assessments": {
         parameters: {
             query?: never;
@@ -1469,6 +1572,137 @@ export interface components {
             /** Verifier */
             verifier: string;
         };
+        /**
+         * EvidenceEnvelope
+         * @description Provider-neutral envelope. Validation status is never inferred by an LLM.
+         */
+        EvidenceEnvelope: {
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            /**
+             * Confidentiality
+             * @default internal
+             * @enum {string}
+             */
+            confidentiality: "public" | "internal" | "confidential" | "restricted";
+            /**
+             * Derived From
+             * @default []
+             */
+            derived_from: string[];
+            /** Digests */
+            digests: {
+                [key: string]: string;
+            };
+            /**
+             * Evidence Id
+             * Format: uuid
+             */
+            evidence_id?: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Locators
+             * @default []
+             */
+            locators: components["schemas"]["EvidenceLocator"][];
+            /** Media Type */
+            media_type: string;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            };
+            /** Produced At */
+            produced_at?: string | null;
+            producer: components["schemas"]["EvidenceProducer"];
+            /** Retention Policy */
+            retention_policy?: string | null;
+            /** Schema Uri */
+            schema_uri?: string | null;
+            signature?: components["schemas"]["EvidenceSignature"] | null;
+            /** Source Uri */
+            source_uri?: string | null;
+            subject?: components["schemas"]["EvidenceSubject"];
+            validation: components["schemas"]["EvidenceValidation"];
+            /**
+             * Version
+             * @default 1.0
+             * @constant
+             */
+            version: "1.0";
+        };
+        /** EvidenceLocator */
+        EvidenceLocator: {
+            /** Description */
+            description?: string | null;
+            /** Pointer */
+            pointer?: string | null;
+            /** Uri */
+            uri: string;
+        };
+        /** EvidenceProducer */
+        EvidenceProducer: {
+            /** Identity */
+            identity?: string | null;
+            /** Name */
+            name: string;
+            /** Version */
+            version?: string | null;
+        };
+        /** EvidenceSignature */
+        EvidenceSignature: {
+            /** Certificate Identity */
+            certificate_identity?: string | null;
+            /** Key Id */
+            key_id?: string | null;
+            /** Scheme */
+            scheme: string;
+            /** Transparency Log Entry */
+            transparency_log_entry?: string | null;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+        };
+        /** EvidenceSubject */
+        EvidenceSubject: {
+            /** Build Id */
+            build_id?: string | null;
+            /** Commit Sha */
+            commit_sha?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+            /** Release */
+            release?: string | null;
+            /** Repository */
+            repository?: string | null;
+        };
+        /** EvidenceValidation */
+        EvidenceValidation: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /**
+             * Errors
+             * @default []
+             */
+            errors: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "valid" | "invalid" | "unsupported" | "not_verified";
+            /** Validator */
+            validator: string;
+            /** Version */
+            version: string;
+        };
         /** EvidenceVerification */
         EvidenceVerification: {
             /** Counterevidence Ids */
@@ -1493,6 +1727,68 @@ export interface components {
              * @default 0
              */
             support_score: number;
+        };
+        /** ExecutorDescriptor */
+        ExecutorDescriptor: {
+            /** Available */
+            available: boolean;
+            /**
+             * Capabilities
+             * @default []
+             */
+            capabilities: string[];
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "local_cli" | "api";
+            /** Reason */
+            reason?: string | null;
+            /** Version */
+            version?: string | null;
+        };
+        /** GateDecision */
+        GateDecision: {
+            /**
+             * Applied Waiver Ids
+             * @default []
+             */
+            applied_waiver_ids: string[];
+            /**
+             * Decision Id
+             * Format: uuid
+             */
+            decision_id?: string;
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Finding Ids */
+            finding_ids: string[];
+            /** Human Approval Required */
+            human_approval_required: boolean;
+            /** Input Digest */
+            input_digest: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "pass" | "fail" | "conditional" | "insufficient_evidence";
+            /** Policy Version */
+            policy_version: string;
+            /** Reasons */
+            reasons: string[];
+            /**
+             * Version
+             * @default 1.0
+             * @constant
+             */
+            version: "1.0";
         };
         /** GateReviewPayload */
         GateReviewPayload: {
@@ -1976,6 +2272,81 @@ export interface components {
              */
             source_kind: "current_document" | "policy" | "history";
         };
+        /** StageArtifact */
+        StageArtifact: {
+            /**
+             * Conclusion
+             * @enum {string}
+             */
+            conclusion: "pass" | "conditional" | "block" | "unknown";
+            /**
+             * Evidence Refs
+             * @default []
+             */
+            evidence_refs: string[];
+            /**
+             * Findings
+             * @default []
+             */
+            findings: components["schemas"]["StageFinding"][];
+            /**
+             * Recommended Actions
+             * @default []
+             */
+            recommended_actions: string[];
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Stage Id */
+            stage_id: string;
+            /**
+             * Standard Refs
+             * @default []
+             */
+            standard_refs: string[];
+            /** Summary */
+            summary: string;
+        };
+        /** StageFinding */
+        StageFinding: {
+            /** Control Id */
+            control_id: string;
+            /** Description */
+            description: string;
+            /**
+             * Evidence Refs
+             * @default []
+             */
+            evidence_refs: string[];
+            /** Id */
+            id: string;
+            /** Recommendation */
+            recommendation?: string | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /** Title */
+            title: string;
+        };
+        /** StandardReference */
+        StandardReference: {
+            /**
+             * Controls
+             * @default []
+             */
+            controls: string[];
+            /** Framework */
+            framework: string;
+            /** Url */
+            url?: string | null;
+            /** Version */
+            version: string;
+        };
         /**
          * SubAgentStatus
          * @enum {string}
@@ -2093,6 +2464,199 @@ export interface components {
             status: "open" | "in_progress" | "fixed" | "accepted" | "false_positive";
             /** Title */
             title: string;
+        };
+        /** WorkflowApproval */
+        WorkflowApproval: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "approve" | "reject";
+            /** Actor Id */
+            actor_id: number;
+            /** Actor Name */
+            actor_name: string;
+            /** Comment */
+            comment?: string | null;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+        };
+        /** WorkflowGatePolicy */
+        WorkflowGatePolicy: {
+            /**
+             * Blocking Severities
+             * @default [
+             *       "critical",
+             *       "high"
+             *     ]
+             */
+            blocking_severities: ("critical" | "high" | "medium" | "low")[];
+            /**
+             * Require Human Approval
+             * @default true
+             */
+            require_human_approval: boolean;
+            /**
+             * Required Evidence Kinds
+             * @default []
+             */
+            required_evidence_kinds: string[];
+            /** Version */
+            version: string;
+        };
+        /** WorkflowProfile */
+        WorkflowProfile: {
+            /** Description */
+            description: string;
+            gate_policy: components["schemas"]["WorkflowGatePolicy"];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Stages */
+            stages: components["schemas"]["WorkflowStageDefinition"][];
+            /** Version */
+            version: string;
+        };
+        /** WorkflowReviewRequest */
+        WorkflowReviewRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "approve" | "reject";
+            /** Comment */
+            comment?: string | null;
+        };
+        /** WorkflowRun */
+        WorkflowRun: {
+            approval?: components["schemas"]["WorkflowApproval"] | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Id */
+            created_by_id?: number | null;
+            /** Evidence */
+            evidence?: components["schemas"]["EvidenceEnvelope"][];
+            gate_decision?: components["schemas"]["GateDecision"] | null;
+            /**
+             * Preferred Executors
+             * @default []
+             */
+            preferred_executors: string[];
+            /** Profile Id */
+            profile_id: string;
+            /** Profile Version */
+            profile_version: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id?: string;
+            /**
+             * Schema Version
+             * @default 1.0
+             * @constant
+             */
+            schema_version: "1.0";
+            /** Stages */
+            stages?: components["schemas"]["WorkflowStageRun"][];
+            /**
+             * Status
+             * @default pending
+             * @enum {string}
+             */
+            status: "pending" | "running" | "review_pending" | "approved" | "rejected" | "blocked" | "failed" | "cancelled";
+            /**
+             * Tenant Id
+             * @default default
+             */
+            tenant_id: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Workspace */
+            workspace: string;
+        };
+        /** WorkflowRunCreateRequest */
+        WorkflowRunCreateRequest: {
+            /** Preferred Executors */
+            preferred_executors?: string[];
+            /**
+             * Profile Id
+             * @default assurance-loop
+             */
+            profile_id: string;
+            /**
+             * Workspace
+             * @default .
+             */
+            workspace: string;
+        };
+        /** WorkflowStageDefinition */
+        WorkflowStageDefinition: {
+            /**
+             * Allowed Tools
+             * @default []
+             */
+            allowed_tools: string[];
+            /**
+             * Evidence Kind
+             * @constant
+             */
+            evidence_kind: "document";
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Objective */
+            objective: string;
+            /**
+             * Required Capabilities
+             * @default []
+             */
+            required_capabilities: string[];
+            /** Standards */
+            standards: components["schemas"]["StandardReference"][];
+            /** Success Criteria */
+            success_criteria: string[];
+        };
+        /** WorkflowStageRun */
+        WorkflowStageRun: {
+            artifact?: components["schemas"]["StageArtifact"] | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /** Evidence Id */
+            evidence_id?: string | null;
+            /** Execution Error */
+            execution_error?: string | null;
+            /** Executor Id */
+            executor_id?: string | null;
+            /** Stage Id */
+            stage_id: string;
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * Status
+             * @default pending
+             * @enum {string}
+             */
+            status: "pending" | "running" | "completed" | "failed";
         };
         /** GenerateControlsRequest */
         app__api__governance__admin__GenerateControlsRequest: {
@@ -2241,6 +2805,196 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_agent_executors_api_v1_ai_ssdlc_executors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecutorDescriptor"][];
+                };
+            };
+        };
+    };
+    list_workflow_profiles_api_v1_ai_ssdlc_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowProfile"][];
+                };
+            };
+        };
+    };
+    list_workflow_runs_api_v1_ai_ssdlc_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRun"][];
+                };
+            };
+        };
+    };
+    create_workflow_run_api_v1_ai_ssdlc_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowRunCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_workflow_run_api_v1_ai_ssdlc_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_workflow_run_api_v1_ai_ssdlc_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRun"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_workflow_run_api_v1_ai_ssdlc_runs__run_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRun"];
                 };
             };
             /** @description Validation Error */
