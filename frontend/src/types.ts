@@ -115,6 +115,7 @@ export type WorkflowProfile = Schemas["WorkflowProfile"];
 export type ExecutorDescriptor = Schemas["ExecutorDescriptor"];
 
 type ApiWorkflowRun = Schemas["WorkflowRun"];
+export type RunHistory = Schemas["RunHistory"];
 
 export interface WorkflowRun extends Omit<ApiWorkflowRun, "run_id" | "stages"> {
   run_id: string;

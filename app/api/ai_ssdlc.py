@@ -4,12 +4,17 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app.agent.executors import get_executor_registry
 from app.core.deps import require_roles
-from app.models.ai_ssdlc import ExecutorDescriptor, WorkflowProfile, WorkflowRun
+from app.models.ai_ssdlc import (
+    ExecutorDescriptor,
+    RunHistory,
+    WorkflowProfile,
+    WorkflowRun,
+)
 from app.services.ai_ssdlc_workflow import (
     WorkflowRunNotFoundError,
     WorkflowRunStateError,
@@ -71,6 +76,17 @@ async def create_workflow_run(
 @router.get("/runs", response_model=list[WorkflowRun])
 async def list_workflow_runs(current_user: Any = READ_DEP):
     return ai_ssdlc_workflow_service.list(tenant_id=current_user.tenant_id)
+
+
+@router.get("/history", response_model=RunHistory)
+def workflow_history(
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    current_user: Any = READ_DEP,
+):
+    return ai_ssdlc_workflow_service.history(
+        tenant_id=current_user.tenant_id, offset=offset, limit=limit
+    )
 
 
 @router.get("/runs/{run_id}", response_model=WorkflowRun)

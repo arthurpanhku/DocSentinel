@@ -21,6 +21,7 @@ from app.core.config import settings
 from app.core.db import engine
 from app.models.ai_ssdlc import (
     AgentExecutionRequest,
+    RunHistory,
     StageArtifact,
     WorkflowApproval,
     WorkflowProfile,
@@ -536,6 +537,9 @@ class AISSDLCWorkflowService:
 
     def list(self, *, tenant_id: str) -> list[WorkflowRun]:
         return self.store.list(tenant_id)
+
+    def history(self, *, tenant_id: str, offset: int, limit: int) -> RunHistory:
+        return self.store.history(tenant_id, offset, limit)
 
     async def resume_incomplete(self) -> int:
         if not settings.AI_SSDLC_EXECUTION_ENABLED:

@@ -631,9 +631,26 @@ DEEPSEEK_API_KEY=sk-your-deepseek-key
 
 ### React Console
 
-DocSentinel includes a React + TypeScript + Vite + Tailwind CSS console for assessments, knowledge base operations, skills, and system status.
+DocSentinel includes a React + TypeScript + Vite + Tailwind CSS console with paginated AI SSDLC run history, on-demand run details, evidence gates, and human release review.
 
-![DocSentinel React Console](docs/images/react-console-dashboard.png)
+![AI SSDLC console with paginated run history](docs/images/react-console-dashboard.png)
+
+![Workflow stages, evidence gate, and release approval](docs/images/ai-ssdlc-review.png)
+
+These screenshots come from a browser test with a temporary SQLite database and
+a deterministic AI executor identified as `browser-test`. Login, pagination,
+workflow creation, approval, rejection, cancellation, persistence after reload,
+and mobile layout are exercised through the real frontend and REST API.
+
+To reproduce the browser test and refresh the screenshots, install Google Chrome
+and run from the repository root:
+
+```bash
+pip install playwright
+npm ci --prefix frontend
+npm run build --prefix frontend
+python scripts/test_console_browser.py
+```
 
 ```bash
 npm install --prefix frontend

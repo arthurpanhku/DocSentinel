@@ -90,6 +90,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai-ssdlc/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Workflow History */
+        get: operations["workflow_history_api_v1_ai_ssdlc_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai-ssdlc/profiles": {
         parameters: {
             query?: never;
@@ -2159,6 +2176,32 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** RunHistory */
+        RunHistory: {
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["RunSummary"][];
+        };
+        /** RunSummary */
+        RunSummary: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Profile Id */
+            profile_id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Status */
+            status: string;
+            /** Workspace */
+            workspace: string;
+        };
         /** S2OEvaluationRequest */
         S2OEvaluationRequest: {
             /** Access */
@@ -2834,6 +2877,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExecutorDescriptor"][];
+                };
+            };
+        };
+    };
+    workflow_history_api_v1_ai_ssdlc_history_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunHistory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

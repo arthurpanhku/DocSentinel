@@ -7,7 +7,7 @@ from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import JSON, Column
+from sqlalchemy import JSON, Column, Index
 from sqlmodel import Field as SQLField
 from sqlmodel import SQLModel
 
@@ -162,10 +162,26 @@ class WorkflowRun(BaseModel):
     completed_at: datetime | None = None
 
 
+class RunSummary(BaseModel):
+    run_id: UUID
+    profile_id: str
+    workspace: str
+    status: str
+    created_at: datetime
+
+
+class RunHistory(BaseModel):
+    items: list[RunSummary]
+    has_more: bool
+
+
 class WorkflowRunRecord(SQLModel, table=True):
     """Durable JSON record for an AI SSDLC workflow run."""
 
     __tablename__ = "ai_ssdlc_workflow_runs"
+    __table_args__ = (
+        Index("ix_workflow_tenant_history", "tenant_id", "created_at", "run_id"),
+    )
 
     run_id: UUID = SQLField(primary_key=True)
     tenant_id: str = SQLField(default="default", index=True, max_length=128)

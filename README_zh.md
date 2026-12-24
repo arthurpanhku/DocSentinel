@@ -64,6 +64,27 @@
 
 ---
 
+## 控制台实测截图
+
+AI SSDLC 控制台提供运行历史分页、按需加载的运行详情、证据门禁和人工审批。
+
+![AI SSDLC 控制台与运行历史](docs/images/react-console-dashboard.png)
+
+![阶段结果、证据门禁与人工审批](docs/images/ai-ssdlc-review.png)
+
+截图来自真实浏览器测试，使用临时 SQLite 数据库及标为 `browser-test` 的
+模拟 AI 执行器。测试覆盖登录、分页、创建运行、批准、拒绝、取消、刷新后持久化
+和手机布局，前端通过真实 REST API 操作数据库。
+
+安装 Google Chrome 后，可在仓库根目录重跑并更新截图。
+
+```bash
+pip install playwright
+npm ci --prefix frontend
+npm run build --prefix frontend
+python scripts/test_console_browser.py
+```
+
 ## 架构
 
 DocSentinel 将 FastAPI 控制平面、持久化工作流、执行器网关、证据模型和人工 Gate 组合在一起。旧的文档评估 API 继续兼容；新的仓库保障流程由 Claude Code、Codex 或 API 执行器完成。
