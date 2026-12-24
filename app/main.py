@@ -65,7 +65,7 @@ async def _kb_auto_sync_loop():
 
 app = FastAPI(
     title="DocSentinel API",
-    version="4.2.0",
+    version="4.3.0",
     description="Evidence-driven AI SSDLC control plane and security assessment API",
     lifespan=lifespan,
     docs_url="/api-docs",

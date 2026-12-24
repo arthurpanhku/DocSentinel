@@ -6,7 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [Unreleased] — PallasGuard merge
+## [4.3.0] — 2026-12-24
+
+### Added
+- Configurable AI SSDLC profiles mapped to NIST SSDF, OWASP SAMM,
+  ISO/IEC 27034 and SLSA.
+- Host Claude Code, Codex and configured API executor routing.
+- Persisted workflows, restart recovery, cancellation, deterministic evidence
+  gates and authenticated human release review.
+- Paginated tenant-scoped workflow history, on-demand details and an indexed
+  database query.
+- Reproducible Chrome browser tests and updated English and Chinese README
+  screenshots.
+- Release distributions with SPDX SBOM, SHA-256 checksums and GitHub attestations.
+
+### Fixed
+- Forward the signed-in user's JWT to console API requests.
+- Reject failed or malformed test evidence and prevent AI stage output from
+  satisfying machine-evidence requirements.
+- Bound executor output, handle subprocess cleanup and restrict workspace paths.
+- Align the locked release toolchain with the package's setuptools requirement.
+
+The changes below were also accumulated since v4.2.0.
 
 ### Added
 - Inference-time Threat Evidence Critic for Design assessments, with
