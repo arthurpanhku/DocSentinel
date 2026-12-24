@@ -1,3 +1,4 @@
+import { getGovernanceSession } from "./session";
 import type {
   ActivityEntry,
   AgentIntegrationStatus,
@@ -10,6 +11,7 @@ import type {
   Skill,
   TrackedRemediation,
   WorkflowProfile,
+  RunHistory,
   WorkflowRun
 } from "../types";
 
@@ -27,7 +29,12 @@ export function apiPath(path: string) {
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(apiPath(path), init);
+  const headers = new Headers(init?.headers);
+  const token = getGovernanceSession()?.access_token;
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  const response = await fetch(apiPath(path), { ...init, headers });
   if (!response.ok) {
     const text = await response.text();
     throw new Error(text || response.statusText);
@@ -61,6 +68,14 @@ export async function listAgentExecutors() {
 
 export async function listWorkflowRuns() {
   return request<WorkflowRun[]>("/api/v1/ai-ssdlc/runs");
+}
+
+export function getRunHistory(offset: number, limit: number) {
+  return request<RunHistory>(`/api/v1/ai-ssdlc/history?offset=${offset}&limit=${limit}`);
+}
+
+export function getWorkflowRun(id: string) {
+  return request<WorkflowRun>(`/api/v1/ai-ssdlc/runs/${encodeURIComponent(id)}`);
 }
 
 export async function createWorkflowRun(input: {

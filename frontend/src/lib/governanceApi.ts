@@ -1,4 +1,8 @@
 import { API_BASE, request } from "./api";
+import { getGovernanceSession } from "./session";
+export {
+  getGovernanceSession, saveGovernanceSession, clearGovernanceSession
+} from "./session";
 
 export interface ApiEnvelope<T> {
   data: T;
@@ -108,8 +112,6 @@ export interface SubAgentRun {
   run_output: Record<string, unknown>;
 }
 
-const sessionKey = "docsentinel-governance-session";
-
 function governanceHeaders(init?: RequestInit) {
   const headers = new Headers(init?.headers);
   const session = getGovernanceSession();
@@ -120,25 +122,6 @@ function governanceHeaders(init?: RequestInit) {
     headers.set("Content-Type", "application/json");
   }
   return headers;
-}
-
-export function getGovernanceSession(): GovernanceSession | null {
-  const raw = window.localStorage.getItem(sessionKey);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as GovernanceSession;
-  } catch {
-    window.localStorage.removeItem(sessionKey);
-    return null;
-  }
-}
-
-export function saveGovernanceSession(session: GovernanceSession) {
-  window.localStorage.setItem(sessionKey, JSON.stringify(session));
-}
-
-export function clearGovernanceSession() {
-  window.localStorage.removeItem(sessionKey);
 }
 
 async function governanceRequest<T>(path: string, init?: RequestInit) {

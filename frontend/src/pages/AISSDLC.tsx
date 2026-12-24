@@ -28,7 +28,8 @@ import {
   createWorkflowRun,
   listAgentExecutors,
   listWorkflowProfiles,
-  listWorkflowRuns,
+  getRunHistory,
+  getWorkflowRun,
   reviewWorkflowRun
 } from "../lib/api";
 import type { WorkflowRun } from "../types";
@@ -145,20 +146,35 @@ function RunCard({
 export default function AISSDLC() {
   const queryClient = useQueryClient();
   const [workspace, setWorkspace] = useState(".");
+  const [offset, setOffset] = useState(0);
+  const [selected, setSelected] = useState("");
+  const pageSize = 20;
   const [profileId, setProfileId] = useState("assurance-loop");
   const profiles = useQuery({ queryKey: ["ai-ssdlc", "profiles"], queryFn: listWorkflowProfiles });
   const executors = useQuery({ queryKey: ["ai-ssdlc", "executors"], queryFn: listAgentExecutors });
   const runs = useQuery({
-    queryKey: ["ai-ssdlc", "runs"],
-    queryFn: listWorkflowRuns,
+    queryKey: ["ai-ssdlc", "runs", "history", offset],
+    queryFn: () => getRunHistory(offset, pageSize),
     refetchInterval: (query) =>
-      query.state.data?.some((run) => ["pending", "running"].includes(run.status))
+      query.state.data?.items?.some((run) => ["pending", "running"].includes(run.status))
         ? 2_000
         : 10_000
   });
+  const detail = useQuery({
+    queryKey: ["ai-ssdlc", "runs", "detail", selected],
+    queryFn: () => getWorkflowRun(selected),
+    enabled: Boolean(selected),
+    refetchInterval: ({ state }) =>
+      state.data && ["pending", "running", "review_pending"].includes(state.data.status)
+        ? 2_000 : false
+  });
   const start = useMutation({
     mutationFn: createWorkflowRun,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["ai-ssdlc", "runs"] })
+    onSuccess: (run) => {
+      setOffset(0);
+      setSelected(run.run_id);
+      void queryClient.invalidateQueries({ queryKey: ["ai-ssdlc", "runs"] });
+    }
   });
   const review = useMutation({
     mutationFn: ({ runId, action }: { runId: string; action: "approve" | "reject" }) =>
@@ -169,7 +185,7 @@ export default function AISSDLC() {
     mutationFn: cancelWorkflowRun,
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["ai-ssdlc", "runs"] })
   });
-  const error = profiles.error || executors.error || runs.error || start.error || review.error || cancel.error;
+  const error = profiles.error || executors.error || runs.error || detail.error || start.error || review.error || cancel.error;
 
   return (
     <div className="space-y-5">
@@ -183,6 +199,7 @@ export default function AISSDLC() {
               void profiles.refetch();
               void executors.refetch();
               void runs.refetch();
+              if (selected) void detail.refetch();
             }}
           >
             <RefreshCw aria-hidden="true" />
@@ -246,18 +263,37 @@ export default function AISSDLC() {
       </div>
 
       <div className="space-y-4">
-        {(runs.data || []).length ? (
-          runs.data?.map((run) => (
+        <Card>
+          <CardHeader title="Run history" />
+          <div className="space-y-2 p-4">
+            {runs.isLoading && <p role="status">Loading runs…</p>}
+            <div className="max-h-72 space-y-2 overflow-y-auto">
+            {runs.data?.items?.map((item) => (
+              <button type="button" key={item.run_id} aria-pressed={selected === item.run_id}
+                className="flex w-full items-center justify-between gap-3 rounded border border-line p-3 text-left hover:bg-panel2"
+                onClick={() => setSelected(item.run_id)}>
+                <span>{item.profile_id} · {compactId(item.run_id)}</span>
+                <Badge tone={statusTone(item.status)}>{item.status.replace(/_/g, " ")}</Badge>
+              </button>
+            ))}
+            </div>
+            {runs.data?.items?.length === 0 && <EmptyState title="No runs on this page" />}
+            <div className="flex items-center gap-3">
+              <Button disabled={offset === 0} onClick={() => { setSelected(""); setOffset(offset - pageSize); }}>Previous</Button>
+              <span>Page {offset / pageSize + 1}</span>
+              <Button disabled={!runs.data?.has_more} onClick={() => { setSelected(""); setOffset(offset + pageSize); }}>Next</Button>
+            </div>
+          </div>
+        </Card>
+        {selected && detail.isLoading && <p role="status">Loading run details…</p>}
+        {detail.data && (
             <RunCard
-              key={run.run_id}
-              run={run}
+              key={detail.data.run_id}
+              run={detail.data}
               reviewing={review.isPending || cancel.isPending}
               onCancel={(runId) => cancel.mutate(runId)}
               onReview={(runId, action) => review.mutate({ runId, action })}
             />
-          ))
-        ) : (
-          <Card><EmptyState title="No AI SSDLC workflow runs yet." /></Card>
         )}
       </div>
     </div>

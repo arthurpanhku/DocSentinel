@@ -8,10 +8,12 @@ from uuid import UUID
 from fastapi.encoders import jsonable_encoder
 from sqlmodel import Session, SQLModel, col, delete, select
 
-from app.models.ai_ssdlc import WorkflowRun, WorkflowRunRecord
+from app.models.ai_ssdlc import RunHistory, RunSummary, WorkflowRun, WorkflowRunRecord
 
 
 class WorkflowRunStore(Protocol):
+    def history(self, tenant_id: str, offset: int, limit: int) -> RunHistory: ...
+
     def save(self, run: WorkflowRun) -> None: ...
 
     def get(self, run_id: str) -> WorkflowRun | None: ...
@@ -22,6 +24,17 @@ class WorkflowRunStore(Protocol):
 
 
 class MemoryWorkflowRunStore:
+    def history(self, tenant_id: str, offset: int, limit: int) -> RunHistory:
+        runs = sorted(
+            (r for r in self.runs.values() if r.tenant_id == tenant_id),
+            key=lambda r: (r.created_at, r.run_id), reverse=True,
+        )
+        return RunHistory(
+            items=[RunSummary.model_validate(r, from_attributes=True)
+                   for r in runs[offset:offset + limit]],
+            has_more=len(runs) > offset + limit,
+        )
+
     def __init__(self) -> None:
         self.runs: dict[str, WorkflowRun] = {}
 
@@ -48,6 +61,22 @@ class MemoryWorkflowRunStore:
 
 
 class SqlWorkflowRunStore:
+    def history(self, tenant_id: str, offset: int, limit: int) -> RunHistory:
+        r = WorkflowRunRecord
+        query = (
+            select(r.run_id, r.profile_id, r.workspace, r.status, r.created_at)
+            .where(r.tenant_id == tenant_id)
+            .order_by(col(r.created_at).desc(), col(r.run_id).desc())
+            .offset(offset).limit(limit + 1)
+        )
+        with Session(self.engine) as session:
+            rows = session.exec(query).all()
+        return RunHistory(
+            items=[RunSummary.model_validate(row, from_attributes=True)
+                   for row in rows[:limit]],
+            has_more=len(rows) > limit,
+        )
+
     def __init__(self, engine, *, create_tables: bool = False) -> None:
         self.engine = engine
         if create_tables:
